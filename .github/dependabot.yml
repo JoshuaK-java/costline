@@ -1,0 +1,25 @@
+# Dependabot (CL-36): weekly PRs that update npm packages, monthly for GitHub Actions.
+# Minor + patch npm updates are grouped into one PR; each major version bump gets its own PR
+# (read the release notes before merging those).
+# The "CL-36" prefix links every Dependabot PR to the card in YouTrack.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "CL-36"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "CL-36"
