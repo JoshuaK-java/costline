@@ -63,3 +63,6 @@ Data Source*.xlsx
 
 # Personal Claude Code settings (CL-270): local only, never committed
 .claude/settings.local.json
+
+# Sentry Config File
+.env.sentry-build-plugin

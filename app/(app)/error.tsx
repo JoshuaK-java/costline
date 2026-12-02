@@ -1,5 +1,6 @@
 "use client"; // error boundaries must be client components
 
+import * as Sentry from "@sentry/nextjs";
 import { TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -12,7 +13,8 @@ import { Button } from "@/components/ui/button";
  */
 export default function AppError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
-    // Sentry (CL-75) will report this.
+    // Errors caught here never reach the global handler, so report them to Sentry (CL-75) here.
+    Sentry.captureException(error);
     console.error(error);
   }, [error]);
 
