@@ -62,3 +62,9 @@ Before creating a branch, committing, or opening a pull request, read the projec
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Project docs
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): branch, commit and PR naming.
+- [`docs/adr/`](docs/adr/README.md): architecture decision records (why the big technical choices were made).
+- [`docs/runbooks/`](docs/runbooks/): how-tos, e.g. [database migrations](docs/runbooks/migrations.md).
