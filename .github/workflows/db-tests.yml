@@ -1,0 +1,27 @@
+name: db-tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  db-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+      # Installs the Supabase CLI pinned in package-lock.json, so CI uses the same version as local.
+      - run: npm ci
+      # Starts only Postgres (fast) and applies every migration in supabase/migrations + seed.sql.
+      - run: npx supabase db start
+      # Flags common SQL problems; fails the job on errors (warnings are only printed).
+      - run: npx supabase db lint --fail-on error
+      # Runs the pgTAP tests in supabase/tests/.
+      - run: npx supabase test db
