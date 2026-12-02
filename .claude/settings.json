@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(npx supabase *)",
+      "Bash(git *)",
+      "Bash(gh pr *)",
+      "Bash(gh run *)"
+    ],
+    "ask": [
+      "Bash(git reset --hard*)",
+      "Bash(git branch -D*)",
+      "Bash(git push origin --delete*)",
+      "Bash(npm install*)",
+      "Bash(npm uninstall*)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push * main)",
+      "Bash(gh pr merge*)",
+      "Bash(npx supabase db push*)",
+      "Bash(npx supabase link*)",
+      "Read(**/.env)",
+      "Read(**/.env*.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/.env.test)",
+      "Edit(**/.env)",
+      "Edit(**/.env*.local)",
+      "Edit(**/.env.development)",
+      "Edit(**/.env.production)",
+      "Edit(**/.env.test)",
+      "Bash(cat *.env*)",
+      "Bash(type *.env*)",
+      "Bash(Get-Content *.env*)",
+      "Bash(npx supabase * --linked*)",
+      "Bash(npx supabase * --remote*)",
+      "Bash(npx supabase * --project-ref*)",
+      "Bash(npx supabase * --db-url*)",
+      "Bash(npx supabase functions deploy*)",
+      "Bash(npx supabase secrets*)",
+      "Bash(npx supabase projects*)",
+      "Bash(npx supabase login*)",
+      "Bash(git clean*)"
+    ]
+  }
+}

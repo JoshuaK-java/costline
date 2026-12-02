@@ -1,18 +1,16 @@
 # Contributing
 
-## The convention
-
 ## Day-to-day workflow
 
 ```bash
-git checkout main
+git switch main
 git pull
-git checkout -b feature/CL-123-short-name
+git switch -c feature/CL-123-short-name
 # ...work...
 git add .
 git commit -m "CL-123 Describe the change"
 git push -u origin feature/CL-123-short-name
-# Open a PR on GitHub, wait for checks, squash-merge, and delete the branch
+# Open a PR on GitHub and wait for checks. The owner reviews, squash-merges and deletes the branch.
 ```
 
 ### Branches
@@ -41,6 +39,8 @@ Start commit messages with the card ID, then use the imperative present tense.
 Use the same format as the main commit for the PR title. For example:
 
 - `CL-176 Quick add on phone`
+
+Fill in the PR template (`.github/pull_request_template.md`). GitHub adds it automatically when you open a PR on the website; with `gh pr create`, use the template as the body.
 
 In the PR description, link the card with a closing reference:
 
