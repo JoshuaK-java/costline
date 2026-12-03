@@ -1,5 +1,6 @@
 "use client"; // error boundaries must be client components
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 import "./globals.css";
@@ -7,10 +8,11 @@ import "./globals.css";
 /**
  * Last-resort screen when the root layout itself crashes. It replaces the whole document, so it
  * brings its own <html>/<body> and styles, and the theme class from next-themes isn't there:
- * apply the saved theme (or the device's) here. Sentry (CL-75) hooks in later.
+ * apply the saved theme (or the device's) here. The error is reported to Sentry (CL-75).
  */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
+    Sentry.captureException(error);
     console.error(error);
     let saved: string | null = null;
     try {

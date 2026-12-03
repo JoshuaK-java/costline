@@ -19,11 +19,20 @@ const client = z.object({
   // Loose on purpose: older Supabase CLIs give local keys without the `sb_publishable_` prefix.
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string(required).min(20),
   NEXT_PUBLIC_APP_URL: z.url().optional(),
+  // Sentry DSN: public by design (it only allows sending errors). Unset = Sentry stays off.
+  NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+  // Set by Vercel on every deployment; unset locally (= "development").
+  NEXT_PUBLIC_VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
 });
 
 /** Server-only values: never read these in a Client Component. */
 const server = z.object({
   SUPABASE_SECRET_KEY: z.string().startsWith("sb_secret_").optional(),
+  // Build-time only: lets the Sentry build plugin upload source maps. Set in Vercel, never committed.
+  SENTRY_AUTH_TOKEN: z
+    .string()
+    .regex(/^sntry[su]_/, "Must be a Sentry auth token (sntrys_… or sntryu_…)")
+    .optional(),
 });
 
 function parse<T extends z.ZodType>(schema: T, values: Record<string, string | undefined>) {
@@ -48,6 +57,8 @@ export const env = parse(client, {
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
 });
 
 /** Server-only env. Call it only in server code (it reads the full `process.env`). */

@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 import { env, serverEnv } from "./lib/env";
@@ -25,7 +26,7 @@ const toolbar = (sources: string) => (isPreview ? ` ${sources}` : "");
 const csp = [
   "default-src 'self'",
   `img-src 'self' data: blob: https://*.supabase.co ${supabaseOrigin}${toolbar("https://vercel.live https://vercel.com")}`,
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io ${supabaseOrigin} ${supabaseWs}${toolbar("https://vercel.live wss://ws-us3.pusher.com")}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io ${supabaseOrigin} ${supabaseWs}${toolbar("https://vercel.live wss://ws-us3.pusher.com")}`,
   // React needs eval in dev only (better error stacks); production never uses it.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${toolbar("https://vercel.live")}`,
   `style-src 'self' 'unsafe-inline'${toolbar("https://vercel.live")}`,
@@ -66,4 +67,48 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  // For all available options, see:
+  // https://docs.sentry.io/platforms/javascript/guides/nextjs/sourcemaps/uploading/bundler-plugin-options/
+
+  org: "costline",
+
+  project: "costline",
+
+  // Source maps (readable stack traces) are uploaded only from Vercel builds, which have
+  // SENTRY_AUTH_TOKEN set (Sensitive). Local and CI builds skip the upload.
+  authToken: serverEnv().SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: process.env.VERCEL ? false : "disable-upload" },
+
+  // Don't send build-time usage data about this plugin to Sentry.
+  telemetry: false,
+
+  // Only print logs for uploading source maps in CI
+  silent: !process.env.CI,
+
+  // For all available options, see:
+  // https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
+
+  // Upload a larger set of source maps for prettier stack traces (increases build time)
+  widenClientFileUpload: true,
+
+  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
+  // This can increase your server load as well as your hosting bill.
+  // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
+  // side errors will fail.
+  tunnelRoute: "/monitoring",
+
+  webpack: {
+    // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
+    // See the following for more information:
+    // https://docs.sentry.io/product/crons/
+    // https://vercel.com/docs/cron-jobs
+    automaticVercelMonitors: true,
+
+    // Tree-shaking options for reducing bundle size
+    treeshake: {
+      // Automatically tree-shake Sentry logger statements to reduce bundle size
+      removeDebugLogging: true,
+    },
+  },
+});
