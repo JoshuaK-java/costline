@@ -1,0 +1,68 @@
+# Applies new database migrations to the hosted Supabase projects (CL-70):
+#   dev  — automatically, on every merge to main that changes supabase/migrations/
+#   prod — after the dev job succeeds AND the owner approves (GitHub environment `production`)
+# See docs/runbooks/migrations.md for the rules (safe order, never edit a pushed migration).
+name: migrate
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch: # manual run from Actions → migrate → Run workflow (main only, see `if:` below)
+
+permissions:
+  contents: read
+
+# One migration run at a time; a second merge waits instead of racing the first.
+concurrency:
+  group: migrate
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    # Only ever from main: a manual run on another branch would push unreviewed migrations.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      # Dev-only secrets (repository secrets). The CLI reads these two names.
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_DEV }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_DEV }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF_DEV }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+      # Supabase CLI pinned in package-lock.json, same version as local and db-tests.
+      - run: npm ci
+      - run: npx supabase link --project-ref "$PROJECT_REF"
+      # Before/after list for the log: which migrations dev has, which are new.
+      - run: npx supabase migration list --remote
+      # CLI 3.x targets the LOCAL database unless --remote is given.
+      - run: npx supabase db push --remote --yes
+      - run: npx supabase migration list --remote
+
+  prod:
+    needs: dev
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Waits for the owner's approval. The prod token and password are environment secrets of
+    # `production`, so they don't exist for this job until it's approved. Never reference them
+    # in a job without this line.
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_PROD }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF_PROD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+      - run: npm ci
+      - run: npx supabase link --project-ref "$PROJECT_REF"
+      - run: npx supabase migration list --remote
+      - run: npx supabase db push --remote --yes
+      - run: npx supabase migration list --remote
