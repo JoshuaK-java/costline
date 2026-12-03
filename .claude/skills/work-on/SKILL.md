@@ -53,24 +53,26 @@ YouTrack article **CL-A-25** "Project context".
 1. Set the card's Stage to **Develop**.
 2. From an up-to-date `main`: `git switch -c <type>/CL-xx-<short-name>`, with a type from `CONTRIBUTING.md` and a lowercase kebab-case short-name.
 3. Read the files the change touches before editing them. For Next.js code, check the docs in `node_modules/next/dist/docs/` (see `AGENTS.md`).
-4. **Database cards** (anything in `supabase/`): read `docs/runbooks/migrations.md` first and follow its rules. Do only the **local** part of its workflow: `migration new`, write the SQL, `npx supabase db reset`. Its `--remote` commands (pushing to dev, `db diff --remote`) are **owner-only**: add "push the new migration(s) to dev" to `TODO.md` until CL-70 automates it.
+4. **Database cards** (anything in `supabase/`): read `docs/runbooks/migrations.md` first and follow its rules. Do only the **local** part of its workflow: `migration new`, write the SQL, `npx supabase db reset`, `npx supabase test db`. Never run `--remote` commands (`db push`, `db diff`, `migration list`): migrations reach the hosted projects only through the `migrate` workflow after the owner merges (CL-70). For a PR that adds a migration, put in the PR body and in `TODO.md`:
+   - after merge, check **Actions → migrate**: the `dev` job must be green;
+   - when to approve the `prod` job, following the runbook's **safe order** (e.g. "approve right after merging" for an additive change; for a remove/rename, say which later PR must ship first).
 5. Make the change, following the card's **Steps**. Steps in an outside service, or that need a real key, an account or a decision from the owner, go to `TODO.md` (step 7); carry on with the code part.
 6. Run the checks and fix what fails:
    - `npm run lint`
    - `npm run typecheck`
    - `npm run format:check` (run `npm run format` to fix formatting)
    - `npm run build`
-   - `npm test`, once a `test` script exists in `package.json` (CL-67)
-   - database cards: `npx supabase db reset` and the RLS tests in `supabase/tests/`
+   - `npm test`
+   - database cards: `npx supabase db reset` and `npx supabase test db` (pgTAP/RLS tests in `supabase/tests/`; needs Docker Desktop running)
 7. Commit with a message that starts with the card ID: `CL-xx <what changed>`.
 8. `git push -u origin <branch>`.
 9. Open the PR with `gh pr create`:
    - title `CL-xx <summary>`;
-   - body = `.github/pull_request_template.md` filled in: `Closes https://costline.youtrack.cloud/issue/CL-xx`, what changed, the checklist ticked honestly (leave items unticked that don't apply yet, e.g. `npm test` before CL-67), and anything left in `TODO.md`.
+   - body = `.github/pull_request_template.md` filled in: `Closes https://costline.youtrack.cloud/issue/CL-xx`, what changed, the checklist ticked honestly (leave items unticked that don't apply), and anything left in `TODO.md`.
 
 ## 5. Wait for checks
 
-1. `gh pr checks <pr> --watch` (gitleaks, Vercel preview, CI once it exists).
+1. `gh pr checks <pr> --watch` (required: `gitleaks`, `lint-and-test`, `db-tests`; plus the Vercel preview).
 2. If a check fails: read the log (`gh run view <run-id> --log-failed`, or the Vercel link), fix, commit, push.
 3. **At most 2 fix attempts per card.** If it still fails, log it in `TODO.md` (_Why:_ "failed twice" + error summary) and move on. This keeps well under the Vercel Hobby limit of 100 deployments/day.
 
