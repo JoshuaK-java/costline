@@ -166,6 +166,7 @@ The owner works with Claude Code in VS Code. The rules it follows are in the rep
 - [`.claude/settings.json`](.claude/settings.json): shared permissions, e.g. never push to `main`, never merge, never run the Supabase CLI against the hosted projects, never read `.env` files.
 - **`/work-on CL-xx`** (or `/work-on next`): runs a card end to end: branch, change, checks, PR, docs, card to Review. See [`.claude/skills/work-on/SKILL.md`](.claude/skills/work-on/SKILL.md).
 - **`TODO.md`** (git-ignored, in the repo root): steps the AI couldn't do, with exact instructions for a human.
+- **Time tracking:** `/work-on` logs the AI's working time on each card as YouTrack work items, per work type (Investigation, Implementation, Testing, Documentation, Development). It keeps its timing marks in the git-ignored `.worklog/` folder.
 - Personal Claude settings go in `.claude/settings.local.json` (git-ignored).
 
 ## Project structure
