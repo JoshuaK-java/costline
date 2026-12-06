@@ -50,7 +50,7 @@ YouTrack article **CL-A-25** "Project context".
 
 ## 4. Do the card
 
-1. Set the card's Stage to **Develop**.
+1. Set the card's Stage to **Develop** and add the tag `claude` (marks cards the AI worked on).
 2. From an up-to-date `main`: `git switch -c <type>/CL-xx-<short-name>`, with a type from `CONTRIBUTING.md` and a lowercase kebab-case short-name.
 3. Read the files the change touches before editing them. For Next.js code, check the docs in `node_modules/next/dist/docs/` (see `AGENTS.md`).
 4. **Database cards** (anything in `supabase/`): read `docs/runbooks/migrations.md` first and follow its rules. Do only the **local** part of its workflow: `migration new`, write the SQL, `npx supabase db reset`, `npx supabase test db`. Never run `--remote` commands (`db push`, `db diff`, `migration list`): migrations reach the hosted projects only through the `migrate` workflow after the owner merges (CL-70). For a PR that adds a migration, put in the PR body and in `TODO.md`:
