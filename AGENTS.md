@@ -31,7 +31,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ### Never-do list
 
 - Never push to `main`, force-push, or delete branches an agent didn't create.
-- Never merge a PR. The owner reviews and squash-merges on GitHub.
+- Never merge a PR. The owner reviews and squash-merges on GitHub. Only exception: `/autopilot` merges card PRs into its own `auto/…` integration branch, never into `main`.
 - Never change Supabase or Vercel settings for the hosted dev or prod projects, and never point the Supabase CLI at a hosted project (`db push`, `link`, `--remote`, `--linked`, `--project-ref`, `--db-url`). Migrations reach dev and prod through the owner or CI (CL-70).
 - Never read, print or write secrets or `.env.local` values; never paste keys into YouTrack, GitHub or chats.
 - Only work on cards in the current sprint unless the owner names others.

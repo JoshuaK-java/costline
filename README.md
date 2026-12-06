@@ -165,6 +165,7 @@ The owner works with Claude Code in VS Code. The rules it follows are in the rep
 - [`AGENTS.md`](AGENTS.md) (loaded through `CLAUDE.md`): conventions, what the AI may and may not do. It writes code and opens PRs; anything in an outside service (Vercel, Supabase dashboards, GitHub settings, accounts, real keys) goes to `TODO.md` for a human.
 - [`.claude/settings.json`](.claude/settings.json): shared permissions, e.g. never push to `main`, never merge, never run the Supabase CLI against the hosted projects, never read `.env` files.
 - **`/work-on CL-xx`** (or `/work-on next`): runs a card end to end: branch, change, checks, PR, docs, card to Review. See [`.claude/skills/work-on/SKILL.md`](.claude/skills/work-on/SKILL.md).
+- **`/autopilot <sprint> [until <sprint>]`**: works through cards sprint after sprint without stopping, merging each card into an `auto/sprint-xx` integration branch (never `main`) and leaving every card in Review. The owner reviews the draft integration PR and merges it into `main`. See [`.claude/skills/autopilot/SKILL.md`](.claude/skills/autopilot/SKILL.md).
 - **`TODO.md`** (git-ignored, in the repo root): steps the AI couldn't do, with exact instructions for a human.
 - Personal Claude settings go in `.claude/settings.local.json` (git-ignored).
 
