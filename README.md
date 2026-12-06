@@ -180,6 +180,7 @@ supabase/
   seed.sql           local seed data (made-up only)
   tests/             database / RLS tests (pgTAP)
 docs/
+  design.md          technical design: architecture, data model, RLS, sync, files
   adr/               architecture decision records
   runbooks/          how-tos (migrations)
 .github/workflows/   CI: ci (lint-and-test), db-tests, secret-scan (gitleaks), migrate
@@ -203,6 +204,7 @@ instrumentation*.ts  Sentry setup (with sentry.server/edge.config.ts)
 ## Project docs
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): branch, commit and PR naming.
+- [`docs/design.md`](docs/design.md): technical design (architecture, tables, security rules, offline sync, files, totals). Start here before changing the database.
 - [`docs/adr/`](docs/adr/README.md): architecture decision records (why the big technical choices were made).
 - [`docs/runbooks/`](docs/runbooks/): how-tos, e.g. [database migrations](docs/runbooks/migrations.md).
 - YouTrack Knowledge Base → _CostLine Build Docs_: project context, setup guides per service, decision log, sprint notes.
