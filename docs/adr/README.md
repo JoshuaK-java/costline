@@ -11,3 +11,4 @@ To add one: copy [`0000-template.md`](0000-template.md) to the next number, fill
 | [0003](0003-supabase-region.md)               | Supabase region: us-east-1           | Accepted |
 | [0004](0004-supabase-new-api-keys.md)         | Supabase publishable and secret keys | Accepted |
 | [0005](0005-secret-scanning-gitleaks.md)      | Secret scanning: GitHub + gitleaks   | Accepted |
+| [0006](0006-offline-sync-dexie.md)            | Offline storage and sync: Dexie      | Accepted |
