@@ -310,6 +310,7 @@ export type Database = {
           created_at: string;
           display_name: string | null;
           id: string;
+          trial_used_at: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -318,6 +319,7 @@ export type Database = {
           created_at?: string;
           display_name?: string | null;
           id: string;
+          trial_used_at?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -325,6 +327,7 @@ export type Database = {
           created_at?: string;
           display_name?: string | null;
           id?: string;
+          trial_used_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];

@@ -35,7 +35,11 @@ select throws_ok(
 
 -- Sample data (as the table owner, like a migration) ---------------------------------
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'alice@example.test');
-insert into public.profiles (id, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'Alice Sample');
+insert into public.profiles (id, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'Alice Sample')
+on conflict (id) do update set display_name = excluded.display_name;
+-- Since CL-88, a new auth user also gets their own "My space" (first-sign-in trigger). These
+-- tests build their own spaces, so remove the automatic ones.
+delete from public.spaces where name = 'My space';
 insert into public.spaces (id, name, owner_id) values
   ('00000000-0000-0000-0000-00000000aaaa', 'Sample space', '00000000-0000-0000-0000-0000000000a1');
 insert into public.plans (id, name, price_monthly) values ('test_plan', 'Test plan', 0);

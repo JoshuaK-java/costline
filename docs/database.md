@@ -6,7 +6,7 @@ What is actually in the database today, table by table. The full target design (
 
 | Table                 | What it stores                                                                                                    | Added in |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------- | -------- |
-| `profiles`            | One row per signed-in user (`id` = `auth.users.id`); name and avatar. Deleted with the auth user.                 | CL-80    |
+| `profiles`            | One row per signed-in user (`id` = `auth.users.id`); name, avatar, `trial_used_at`. Deleted with the auth user.   | CL-80    |
 | `spaces`              | A private account area: name, owner, currency, time zone. Soft-deleted with `deleted_at`.                         | CL-80    |
 | `space_members`       | Who belongs to a space and their role (owner / editor / viewer) and status (active / suspended). One owner each.  | CL-80    |
 | `space_invites`       | Pending invitations: email, role, project access to grant, expiry (7 days). Stores only the **hash** of the link. | CL-80    |
@@ -95,6 +95,25 @@ create trigger audit after insert or update or delete on public.<table>
 | `saved_views`    | ☐ when created |
 | import runs      | ☐ when created |
 
+## First sign-in (AUTH-3)
+
+A database trigger, not app code, sets up a new account (CL-88): `on_auth_user_created` runs `handle_new_user()` **after insert on `auth.users`**, in the same transaction as the sign-up. So it can't be skipped, and it works the same for every sign-in path (Google now, Apple later).
+
+For a brand-new user it creates:
+
+1. a **profile**: `display_name` from the provider's `full_name` (or `name`), `avatar_url` from `avatar_url` (or `picture`), and `trial_used_at = now()`;
+2. a **space** called "My space" (USD; the Welcome screen, CL-170, lets them rename it), owned by them;
+3. an **owner membership** (active);
+4. a **subscription** on plan `trial`, status `trialing`, ending **14 days** later.
+
+Signing in again doesn't insert into `auth.users`, so nothing new is created. If a profile already exists for the id, the trigger does nothing.
+
+**One trial per person (MEM-6d):** `profiles.trial_used_at` records it, so later spaces (e.g. after an ownership transfer) can check it instead of starting another trial.
+
+**If the trigger fails, the sign-up fails.** It only inserts four rows; `05_first_sign_in.test.sql` covers it. The `trial` plan row comes from the same migration (CL-96 adds the other plans and features).
+
+**Local test users** (`supabase/seed.sql`): `owner@example.test` (Olivia Owner, space "Sample Build"), `editor@example.test`, `viewer@example.test`, made up, with fixed ids `00000000-0000-4000-8000-00000000000{1,2,3}`. The trigger gives each their own "My space"; the editor and viewer are also members of Sample Build.
+
 ## Tests
 
 `supabase/tests/database/` holds pgTAP tests, run with `npx supabase test db` locally and as `db-tests` in CI:
@@ -103,3 +122,6 @@ create trigger audit after insert or update or delete on public.<table>
 - `02_platform_billing_audit_templates.test.sql` (CL-81): tables exist with RLS on, `features.kind` check, entitlements view, one current subscription per space, signed-in users can read plans / features / system templates but can't write them, `audit_log` can't be updated or deleted.
 - `03_rls_platform.test.sql` (CL-82): every public table has RLS and a policy; `anon` sees nothing; another space's owner sees none of space A (spaces, members, subscription, audit log, profiles, files, templates) and can't upload there; viewer reads but can't write; editor uploads files but can't manage members, invites or billing; suspended member sees nothing; owner manages members but can't add a second owner or remove themself; composite FK refuses access rows for non-members; after the trial ends uploads stop but reads work.
 - `04_audit_log.test.sql` (CL-84): insert / update / delete each write one entry with the actor and old / new values; `updated_at`-only updates write nothing; users can't insert, update or delete entries or call `audit_row()`; another space's owner sees nothing; deleting a space still works.
+- `05_first_sign_in.test.sql` (CL-88): a new user gets exactly one profile, space, owner membership and 14-day trial; name / picture fallbacks; signing in again creates nothing; the new user can use their space.
+
+Tests that insert their own users delete the automatic "My space" first, because the first-sign-in trigger creates one for every new auth user.
