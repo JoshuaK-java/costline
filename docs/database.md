@@ -61,9 +61,39 @@ Content tables from Sprint 03 follow the same pattern (design §3): `is_space_me
 
 **Composite foreign keys.** A child row points at `(space_id, parent_id)` → `parent (space_id, id)`, so it can never reference another space's row, even if a policy has a bug. Platform examples: `member_access (space_id, user_id)` → `space_members`; `template_categories (template_id, parent_id)` → `template_categories (template_id, id)`. Every CostLine table from Sprint 03 adds `unique (space_id, id)` and uses this pattern.
 
-`audit_log` is insert-only: a trigger refuses every `update`, even from roles that bypass RLS. Rows are only removed when their whole space is deleted.
-
 **Checking it:** `npx supabase db advisors` (local) runs Supabase's security and performance checks; it should report nothing.
+
+## Audit log
+
+`audit_log` answers "who changed this, when, and what was it before?" (RCP-4, MEM-9, CAT-6). It's written **only by the database**: the trigger function `audit_row()` runs after every insert, update and delete on an audited table, so no app code can forget to log (CL-84).
+
+**A row contains:** `space_id`, `actor_id` (the signed-in user, `auth.uid()`; empty for system changes such as the first-sign-in trigger or a cleanup job), `entity` (table name), `entity_id` (the row's `id`, or `user_id` for `space_members`), `action` (`insert` / `update` / `delete`; `rename` / `merge` / `import` / `restore` are written by the RPCs that do those), `old` and `new` (the whole row as JSON; `old` is empty on insert, `new` on delete), `created_at`.
+
+**Rules:**
+
+- Insert-only. Users have no insert / update / delete rights on it, and a trigger refuses every `update`, even for roles that bypass RLS.
+- Only the **space owner** can read it (design §3).
+- An update that changes nothing except `updated_at` / `updated_by` writes no entry.
+- When a whole space is deleted, its audit rows go with it, and the cascaded deletes of its rows aren't logged.
+- `attachments` rows hold metadata only (path, name, type, size), so their entries never contain file contents.
+
+**Audited tables.** Attach the trigger in the **same migration that creates the table**:
+
+```sql
+create trigger audit after insert or update or delete on public.<table>
+  for each row execute function public.audit_row();
+```
+
+| Table            | Audited        |
+| ---------------- | -------------- |
+| `space_members`  | ✅ CL-84       |
+| `transactions`   | ☐ when created |
+| `allocations`    | ☐ when created |
+| `attachments`    | ☐ when created |
+| `categories`     | ☐ when created |
+| `counterparties` | ☐ when created |
+| `saved_views`    | ☐ when created |
+| import runs      | ☐ when created |
 
 ## Tests
 
@@ -72,3 +102,4 @@ Content tables from Sprint 03 follow the same pattern (design §3): `is_space_me
 - `01_platform_identity.test.sql` (CL-80): tables exist with RLS on, role / status / scope checks, one owner per space, one pending transfer per space, `updated_at` trigger, profile deleted with its auth user, no raw token columns.
 - `02_platform_billing_audit_templates.test.sql` (CL-81): tables exist with RLS on, `features.kind` check, entitlements view, one current subscription per space, signed-in users can read plans / features / system templates but can't write them, `audit_log` can't be updated or deleted.
 - `03_rls_platform.test.sql` (CL-82): every public table has RLS and a policy; `anon` sees nothing; another space's owner sees none of space A (spaces, members, subscription, audit log, profiles, files, templates) and can't upload there; viewer reads but can't write; editor uploads files but can't manage members, invites or billing; suspended member sees nothing; owner manages members but can't add a second owner or remove themself; composite FK refuses access rows for non-members; after the trial ends uploads stop but reads work.
+- `04_audit_log.test.sql` (CL-84): insert / update / delete each write one entry with the actor and old / new values; `updated_at`-only updates write nothing; users can't insert, update or delete entries or call `audit_row()`; another space's owner sees nothing; deleting a space still works.

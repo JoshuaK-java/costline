@@ -80,7 +80,7 @@ select results_eq($$ select distinct space_id from public.space_members $$,
   $$ values ('00000000-0000-0000-0000-00000000bbbb'::uuid) $$, 'B owner reads only space B members');
 select results_eq($$ select space_id from public.subscriptions $$,
   $$ values ('00000000-0000-0000-0000-00000000bbbb'::uuid) $$, 'B owner reads only space B subscription');
-select results_eq($$ select space_id from public.audit_log $$,
+select results_eq($$ select distinct space_id from public.audit_log $$,
   $$ values ('00000000-0000-0000-0000-00000000bbbb'::uuid) $$, 'B owner reads only space B audit log');
 select results_eq($$ select id from public.profiles $$,
   $$ values ('00000000-0000-0000-0000-0000000000b1'::uuid) $$, 'B owner reads only their own profile');
