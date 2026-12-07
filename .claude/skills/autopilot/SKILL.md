@@ -13,6 +13,16 @@ The rules in `AGENTS.md` (conventions, outside services → `TODO.md`, never-do 
 
 The aim is to get as much done as possible without waiting on the owner. Don't stop to ask questions: when something needs the owner, log it in `TODO.md` and keep going with the next thing.
 
+## Time tracking (every card)
+
+Log the AI's working time on each card in YouTrack exactly as `/work-on` does: read the **Time tracking** section of `.claude/skills/work-on/SKILL.md` at the start of the run and follow it (work types, `.worklog/CL-xx.tsv` marks, the `awk` total, one `log_work` per type, rename to `.logged`). Differences for `/autopilot`:
+
+- `description`: `Claude (/autopilot): <what was done in this type>`.
+- Merging into the integration branch, resolving conflicts and updating the integration PR count as `Development`.
+- Put a `Wait` mark before every `gh pr checks --watch` and before pausing on anything that isn't active work.
+- **Log** when the card leaves your hands: hand-over (step 6), a card left with failing checks (step 5), or a card logged as owner-only work (step 3).
+- **Interrupted run:** if an unlogged `.worklog/CL-xx.tsv` exists when you resume a card, the session ended at an unknown time. Append a `Stop` mark with the **same timestamp as its last mark** (so the gap isn't counted), log it, then start a new file.
+
 ## 0. Parse the arguments
 
 - `<start sprint>` (required): the sprint to start in, e.g. `01` or `Sprint 01`.
@@ -34,7 +44,7 @@ YouTrack article **CL-A-25** "Project context".
 
 ## 3. Resume and pick the next card
 
-**Resume first.** Cards tagged `claude` in Stage **Develop** were left half-done by an interrupted run. For each: if its card branch and PR exist, continue from step 5; otherwise start it again at step 4.
+**Resume first.** Cards tagged `claude` in Stage **Develop** were left half-done by an interrupted run. Close their old time marks first (_Time tracking_ → interrupted run). For each: if its card branch and PR exist, continue from step 5; otherwise start it again at step 4.
 
 **Then pick the next card**, sprint by sprint from the start sprint, stopping before the end sprint:
 
@@ -49,7 +59,7 @@ YouTrack article **CL-A-25** "Project context".
 
 ## 4. Do the card
 
-1. Set the card's Stage to **Develop** and add the tag `claude`.
+1. Set the card's Stage to **Develop**, add the tag `claude`, and start its time marks (`Investigation`, see _Time tracking_). Add a mark whenever the kind of work changes.
 2. From an up-to-date integration branch (`git switch auto/sprint-<start>`, `git pull`): `git switch -c <type>/CL-xx-<short-name>`, with a type from `CONTRIBUTING.md` and a lowercase kebab-case short-name.
 3. Read the files the change touches before editing them. For Next.js code, check the docs in `node_modules/next/dist/docs/` (see `AGENTS.md`).
 4. **Database cards** (anything in `supabase/`): read `docs/runbooks/migrations.md` first and follow its rules. Local workflow only: `migration new`, write the SQL, `npx supabase db reset`, `npx supabase test db`. Never run `--remote` commands. Migrations only reach the hosted projects when the owner merges the integration PR into `main`, so add to `TODO.md` and the card comment: when to approve the `prod` job of **Actions → migrate**, following the runbook's **safe order**.
@@ -123,6 +133,7 @@ Keep going until:
 End with a short summary for the owner:
 
 - the integration PR link and the cards merged into it (PR links);
+- time logged per card (minutes per work type);
 - cards left with an open PR (failed checks) and why;
 - cards skipped and why;
 - **Decisions to check**, collected from all cards;
