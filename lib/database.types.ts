@@ -23,6 +23,76 @@ export type Database = {
   };
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          entity: string;
+          entity_id: string | null;
+          id: number;
+          new: Json | null;
+          old: Json | null;
+          space_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          entity: string;
+          entity_id?: string | null;
+          id?: never;
+          new?: Json | null;
+          old?: Json | null;
+          space_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          entity?: string;
+          entity_id?: string | null;
+          id?: never;
+          new?: Json | null;
+          old?: Json | null;
+          space_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      features: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          key: string;
+          kind: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          key: string;
+          kind: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          key?: string;
+          kind?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       member_access: {
         Row: {
           created_at: string;
@@ -162,6 +232,77 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      plan_features: {
+        Row: {
+          created_at: string;
+          feature_key: string;
+          limit_value: number | null;
+          plan_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          feature_key: string;
+          limit_value?: number | null;
+          plan_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          feature_key?: string;
+          limit_value?: number | null;
+          plan_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_features_feature_key_fkey";
+            columns: ["feature_key"];
+            isOneToOne: false;
+            referencedRelation: "features";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "plan_features_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plans: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          id: string;
+          name: string;
+          price_monthly: number | null;
+          price_yearly: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          id: string;
+          name: string;
+          price_monthly?: number | null;
+          price_yearly?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          price_monthly?: number | null;
+          price_yearly?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       profiles: {
         Row: {
@@ -387,9 +528,252 @@ export type Database = {
           },
         ];
       };
+      subscriptions: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          current_period_end: string | null;
+          id: string;
+          plan_id: string;
+          provider: string;
+          provider_ref: string | null;
+          space_id: string;
+          status: string;
+          trial_ends_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          current_period_end?: string | null;
+          id?: string;
+          plan_id: string;
+          provider?: string;
+          provider_ref?: string | null;
+          space_id: string;
+          status: string;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          current_period_end?: string | null;
+          id?: string;
+          plan_id?: string;
+          provider?: string;
+          provider_ref?: string | null;
+          space_id?: string;
+          status?: string;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subscriptions_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      template_categories: {
+        Row: {
+          color: string | null;
+          cost_code: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          parent_id: string | null;
+          sort_order: number;
+          template_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string | null;
+          cost_code?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          template_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          color?: string | null;
+          cost_code?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          template_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "template_categories_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "templates";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "template_categories_template_id_parent_id_fkey";
+            columns: ["template_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "template_categories";
+            referencedColumns: ["template_id", "id"];
+          },
+        ];
+      };
+      templates: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          key: string | null;
+          name: string;
+          space_id: string | null;
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          key?: string | null;
+          name: string;
+          space_id?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          key?: string | null;
+          name?: string;
+          space_id?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "templates_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "templates_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      usage_counters: {
+        Row: {
+          created_at: string;
+          feature_key: string;
+          space_id: string;
+          updated_at: string;
+          used: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          feature_key: string;
+          space_id: string;
+          updated_at?: string;
+          used?: number;
+        };
+        Update: {
+          created_at?: string;
+          feature_key?: string;
+          space_id?: string;
+          updated_at?: string;
+          used?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "usage_counters_feature_key_fkey";
+            columns: ["feature_key"];
+            isOneToOne: false;
+            referencedRelation: "features";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "usage_counters_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
-      [_ in never]: never;
+      space_entitlements: {
+        Row: {
+          feature_key: string;
+          feature_kind: string;
+          limit_value: number | null;
+          plan_id: string;
+          space_id: string;
+          subscription_id: string;
+          subscription_status: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "plan_features_feature_key_fkey";
+            columns: ["feature_key"];
+            isOneToOne: false;
+            referencedRelation: "features";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subscriptions_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       [_ in never]: never;
