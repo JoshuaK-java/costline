@@ -140,6 +140,20 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "member_access_group_fk";
+            columns: ["space_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "project_groups";
+            referencedColumns: ["space_id", "id"];
+          },
+          {
+            foreignKeyName: "member_access_project_fk";
+            columns: ["space_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["space_id", "id"];
+          },
+          {
             foreignKeyName: "member_access_space_id_user_id_fkey";
             columns: ["space_id", "user_id"];
             isOneToOne: false;
@@ -331,6 +345,202 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      project_groups: {
+        Row: {
+          color: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          id: string;
+          name: string;
+          sort_order: number;
+          space_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          space_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          color?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          space_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_groups_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_groups_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_groups_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      project_tags: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          project_id: string;
+          space_id: string;
+          tag: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          project_id: string;
+          space_id: string;
+          tag: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          project_id?: string;
+          space_id?: string;
+          tag?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_tags_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_tags_space_id_project_id_fkey";
+            columns: ["space_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["space_id", "id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          address: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          end_date: string | null;
+          group_id: string | null;
+          id: string;
+          name: string;
+          parent_id: string | null;
+          sort_order: number;
+          space_id: string;
+          start_date: string | null;
+          status: string;
+          type: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          end_date?: string | null;
+          group_id?: string | null;
+          id?: string;
+          name: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          space_id: string;
+          start_date?: string | null;
+          status?: string;
+          type?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          end_date?: string | null;
+          group_id?: string | null;
+          id?: string;
+          name?: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          space_id?: string;
+          start_date?: string | null;
+          status?: string;
+          type?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "projects_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "projects_space_id_group_id_fkey";
+            columns: ["space_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "project_groups";
+            referencedColumns: ["space_id", "id"];
+          },
+          {
+            foreignKeyName: "projects_space_id_parent_id_fkey";
+            columns: ["space_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["space_id", "id"];
+          },
+          {
+            foreignKeyName: "projects_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       space_invites: {
         Row: {

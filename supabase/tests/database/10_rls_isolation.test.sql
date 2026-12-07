@@ -7,7 +7,7 @@
 -- when a table exists that this file doesn't list.
 -- Made-up users only; everything is rolled back.
 begin;
-select plan(50);
+select plan(62);
 
 -- ---------------------------------------------------------------------------
 -- Test helper (rolled back with the transaction): runs a write as the current user and returns
@@ -69,6 +69,13 @@ insert into public.templates (id, space_id, name) values
   ('00000000-0000-0000-0000-00000000b7e1', '00000000-0000-0000-0000-0000000b5ace', 'Bob template');
 insert into public.template_categories (template_id, name) values
   ('00000000-0000-0000-0000-00000000b7e1', 'Bob phase');
+insert into public.project_groups (id, space_id, name) values
+  ('00000000-0000-0000-0000-00000000b6e0', '00000000-0000-0000-0000-0000000b5ace', 'Bob group');
+insert into public.projects (id, space_id, name, group_id) values
+  ('00000000-0000-0000-0000-00000000b0e0', '00000000-0000-0000-0000-0000000b5ace', 'Bob house',
+   '00000000-0000-0000-0000-00000000b6e0');
+insert into public.project_tags (space_id, project_id, tag) values
+  ('00000000-0000-0000-0000-0000000b5ace', '00000000-0000-0000-0000-00000000b0e0', 'bob-tag');
 -- audit_log: Bob's membership insert above already wrote one.
 insert into storage.objects (bucket_id, name) values
   ('attachments', '00000000-0000-0000-0000-0000000b5ace/00000000-0000-0000-0000-000000000001/bob-receipt.jpg');
@@ -98,8 +105,8 @@ select is_empty(
   format('Alice reads 0 rows of Bob''s space: %s', t)
 )
 from unnest(array[
-  'audit_log', 'member_access', 'ownership_transfers', 'space_entitlements', 'space_invites',
-  'space_members', 'subscriptions', 'templates', 'usage_counters'
+  'audit_log', 'member_access', 'ownership_transfers', 'project_groups', 'project_tags', 'projects',
+  'space_entitlements', 'space_invites', 'space_members', 'subscriptions', 'templates', 'usage_counters'
 ]) as t
 order by t;
 select is_empty(
@@ -163,6 +170,19 @@ from (values
      values ('00000000-0000-0000-0000-00000000b7e1', 'Alice phase') $$, 'add a category to Bob''s template'),
   ($$ update public.template_categories set name = 'Hacked' where template_id = '00000000-0000-0000-0000-00000000b7e1' $$, 'rename Bob''s template categories'),
   ($$ delete from public.template_categories where template_id = '00000000-0000-0000-0000-00000000b7e1' $$, 'delete Bob''s template categories'),
+  -- project_groups / projects / project_tags (CL-126)
+  ($$ insert into public.project_groups (space_id, name)
+     values ('00000000-0000-0000-0000-0000000b5ace', 'Alice group') $$, 'add a group to Bob''s space'),
+  ($$ update public.project_groups set name = 'Hacked' where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'rename Bob''s groups'),
+  ($$ delete from public.project_groups where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'delete Bob''s groups'),
+  ($$ insert into public.projects (space_id, name)
+     values ('00000000-0000-0000-0000-0000000b5ace', 'Alice house') $$, 'add a project to Bob''s space'),
+  ($$ update public.projects set name = 'Hacked' where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'rename Bob''s projects'),
+  ($$ delete from public.projects where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'delete Bob''s projects'),
+  ($$ insert into public.project_tags (space_id, project_id, tag)
+     values ('00000000-0000-0000-0000-0000000b5ace', '00000000-0000-0000-0000-00000000b0e0', 'alice-tag') $$, 'tag Bob''s project'),
+  ($$ update public.project_tags set tag = 'hacked' where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'change Bob''s tags'),
+  ($$ delete from public.project_tags where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'remove Bob''s tags'),
   -- storage
   ($$ insert into storage.objects (bucket_id, name)
      values ('attachments', '00000000-0000-0000-0000-0000000b5ace/00000000-0000-0000-0000-000000000002/alice.jpg') $$, 'upload into Bob''s folder'),
@@ -191,8 +211,8 @@ select is_empty(
      from information_schema.columns c
      where c.table_schema = 'public' and c.column_name = 'space_id'
        and c.table_name not in (
-         'audit_log', 'member_access', 'ownership_transfers', 'space_entitlements', 'space_invites',
-         'space_members', 'subscriptions', 'templates', 'usage_counters'
+         'audit_log', 'member_access', 'ownership_transfers', 'project_groups', 'project_tags', 'projects',
+         'space_entitlements', 'space_invites', 'space_members', 'subscriptions', 'templates', 'usage_counters'
        ) $$,
   'every public table with a space_id is covered by this isolation test (add new tables above)'
 );
