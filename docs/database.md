@@ -22,6 +22,14 @@ What is actually in the database today, table by table. The full target design (
 | `templates`           | Starter templates: system ones (`space_id` null, read-only) and an owner's own templates (`space_id` set).        | CL-81    |
 | `template_categories` | Phases and categories of a template; copied into a space's categories when the template is applied.               | CL-81    |
 
+## CostLine tables (money layer)
+
+| Table            | What it stores                                                                                                   | Added in |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- | -------- |
+| `project_groups` | Groups of projects (SPC-5), e.g. "Spec homes". Owner-managed; names unique per space.                            | CL-126   |
+| `projects`       | The houses / jobs in a space: name, address, dates, status, type, one group (CL-15). `parent_id` unused (CL-16). | CL-126   |
+| `project_tags`   | Filter-only labels on projects (SPC-10); never used for access.                                                  | CL-126   |
+
 ## Conventions in use
 
 - Every id is a `uuid` (devices create ids offline, MOB-6).
@@ -44,22 +52,25 @@ Every table has RLS **enabled and policies** (CL-82). Policies call small helper
 
 **Policy pattern**
 
-| Tables                                                                   | Read                                                           | Write                                                                 |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `profiles`                                                               | own row + people who share a space                             | own row (update only; created by the first-sign-in trigger)           |
-| `spaces`                                                                 | active members                                                 | owner updates (can't change `owner_id`); created by trigger           |
-| `space_members`, `space_invites`, `member_access`, `ownership_transfers` | owner: all rows of the space; others: their own rows           | owner only. Can't add a second owner or remove / change the owner row |
-| `subscriptions`, `usage_counters`, `space_entitlements` (view)           | active members                                                 | none through the API                                                  |
-| `audit_log`                                                              | owner                                                          | none (triggers only, CL-84)                                           |
-| `plans`, `features`, `plan_features`                                     | every signed-in user                                           | none (migrations only)                                                |
-| `templates`, `template_categories`                                       | system templates: everyone signed in; owner templates: members | owner, for their space's templates                                    |
-| Storage bucket `attachments` (`<space_id>/<transaction_id>/<file>`)      | active members of the space in the first folder                | `can_edit_space` of that space (owner / editor, writable)             |
+| Tables                                                                   | Read                                                                | Write                                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `profiles`                                                               | own row + people who share a space                                  | own row (update only; created by the first-sign-in trigger)           |
+| `spaces`                                                                 | active members                                                      | owner updates (can't change `owner_id`); created by trigger           |
+| `space_members`, `space_invites`, `member_access`, `ownership_transfers` | owner: all rows of the space; others: their own rows                | owner only. Can't add a second owner or remove / change the owner row |
+| `subscriptions`, `usage_counters`, `space_entitlements` (view)           | active members                                                      | none through the API                                                  |
+| `audit_log`                                                              | owner                                                               | none (triggers only, CL-84)                                           |
+| `project_groups`                                                         | active members                                                      | owner only                                                            |
+| `projects`                                                               | active members (project access, `can_see_project`, comes in CL-108) | create / delete: owner; edit: `can_edit_space` (owner or editor)      |
+| `project_tags`                                                           | active members                                                      | add / remove: `can_edit_space`                                        |
+| `plans`, `features`, `plan_features`                                     | every signed-in user                                                | none (migrations only)                                                |
+| `templates`, `template_categories`                                       | system templates: everyone signed in; owner templates: members      | owner, for their space's templates                                    |
+| Storage bucket `attachments` (`<space_id>/<transaction_id>/<file>`)      | active members of the space in the first folder                     | `can_edit_space` of that space (owner / editor, writable)             |
 
 Content tables from Sprint 03 follow the same pattern (design §3): `is_space_member` to read, `can_edit_space` (or `space_role(...) = 'owner'`) to write, and `can_see_project` once project access exists (CL-108).
 
 **Grants.** Auto-grant is off on the hosted projects, so each migration grants table privileges to `authenticated` for exactly what its policies allow. `anon` gets nothing. `service_role` (secret key) bypasses RLS and is for server jobs only, never to serve a user's request.
 
-**Composite foreign keys.** A child row points at `(space_id, parent_id)` → `parent (space_id, id)`, so it can never reference another space's row, even if a policy has a bug. Platform examples: `member_access (space_id, user_id)` → `space_members`; `template_categories (template_id, parent_id)` → `template_categories (template_id, id)`. Every CostLine table from Sprint 03 adds `unique (space_id, id)` and uses this pattern.
+**Composite foreign keys.** A child row points at `(space_id, parent_id)` → `parent (space_id, id)`, so it can never reference another space's row, even if a policy has a bug. Examples: `member_access (space_id, user_id)` → `space_members`, `member_access (space_id, project_id)` → `projects`, `projects (space_id, group_id)` → `project_groups`; `template_categories (template_id, parent_id)` → `template_categories (template_id, id)`. Every CostLine table from Sprint 03 adds `unique (space_id, id)` and uses this pattern.
 
 **Checking it:** `npx supabase db advisors` (local) runs Supabase's security and performance checks; it should report nothing.
 
@@ -158,6 +169,7 @@ Note: Postgres only lets a user update or delete rows they can also **read**, so
 - `05_first_sign_in.test.sql` (CL-88): a new user gets exactly one profile, space, owner membership and 14-day trial; name / picture fallbacks; signing in again creates nothing; the new user can use their space.
 - `06_user_identity.test.sql` (CL-89): user columns are uuids, no key uses an email column, email only in invite / transfer addresses, an email change keeps the same space and profile.
 - `07_plans_features.test.sql` (CL-96): the plan × feature table in [`entitlements.md`](entitlements.md), no Release 2 keys in any plan, a new user's trial limits.
+- `08_projects.test.sql` (CL-126): project defaults, status check, no parts yet, unique names, composite group FK, audit entries, owner / editor / viewer rights, `member_access` FKs.
 - `10_rls_isolation.test.sql` (CL-83): see _Isolation test_ above.
 
 Tests that insert their own users delete the automatic "My space" first, because the first-sign-in trigger creates one for every new auth user.
