@@ -167,6 +167,7 @@ The owner works with Claude Code in VS Code. The rules it follows are in the rep
 - **`/work-on CL-xx`** (or `/work-on next`): runs a card end to end: branch, change, checks, PR, docs, card to Review. See [`.claude/skills/work-on/SKILL.md`](.claude/skills/work-on/SKILL.md).
 - **`/autopilot <sprint> [until <sprint>]`**: works through cards sprint after sprint without stopping, merging each card into an `auto/sprint-xx` integration branch (never `main`) and leaving every card in Review. The owner reviews the draft integration PR and merges it into `main`. See [`.claude/skills/autopilot/SKILL.md`](.claude/skills/autopilot/SKILL.md).
 - **`TODO.md`** (git-ignored, in the repo root): steps the AI couldn't do, with exact instructions for a human.
+- **Time tracking:** `/work-on` logs the AI's working time on each card as YouTrack work items, per work type (Investigation, Implementation, Testing, Documentation, Development). It keeps its timing marks in the git-ignored `.worklog/` folder.
 - Personal Claude settings go in `.claude/settings.local.json` (git-ignored).
 
 ## Project structure
@@ -181,6 +182,7 @@ supabase/
   seed.sql           local seed data (made-up only)
   tests/             database / RLS tests (pgTAP)
 docs/
+  design.md          technical design: architecture, data model, RLS, sync, files
   adr/               architecture decision records
   runbooks/          how-tos (migrations)
 .github/workflows/   CI: ci (lint-and-test), db-tests, secret-scan (gitleaks), migrate
@@ -204,6 +206,7 @@ instrumentation*.ts  Sentry setup (with sentry.server/edge.config.ts)
 ## Project docs
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): branch, commit and PR naming.
+- [`docs/design.md`](docs/design.md): technical design (architecture, tables, security rules, offline sync, files, totals). Start here before changing the database.
 - [`docs/adr/`](docs/adr/README.md): architecture decision records (why the big technical choices were made).
 - [`docs/runbooks/`](docs/runbooks/): how-tos, e.g. [database migrations](docs/runbooks/migrations.md).
 - YouTrack Knowledge Base → _CostLine Build Docs_: project context, setup guides per service, decision log, sprint notes.

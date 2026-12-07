@@ -11,6 +11,46 @@ Arguments: `$ARGUMENTS`
 
 The rules in `AGENTS.md` (conventions, outside services → `TODO.md`, never-do list, `TODO.md` rules) and the naming in `CONTRIBUTING.md` apply to every step below. This file only adds the workflow.
 
+## Time tracking (every card, every run)
+
+Log the AI's own working time on each card in YouTrack as **work items**, split by work type, so the card's _Spent time_ shows what the work cost. Only active work counts: not waiting for CI, the owner, or a merge.
+
+**Work types** (project CL time-tracking settings; use exactly these names):
+
+| Work type        | Use it for                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `Investigation`  | reading the card, context, sprint notes and code; checking docs; figuring out why something fails    |
+| `Implementation` | writing or changing code, config, workflows, migrations, SQL                                         |
+| `Testing`        | running checks and tests (local and CI results), fresh-clone or manual tests, fixing what they catch |
+| `Documentation`  | README, runbooks, ADRs, `.env.example`, Knowledge Base pages, sprint notes, card comments, `TODO.md` |
+| `Development`    | git and PR work: branch, commit, push, PR body, rebases, review follow-ups                           |
+
+**Measure** with marks in a git-ignored file, one per card (`.worklog/` is in `.gitignore`):
+
+```bash
+mkdir -p .worklog
+printf '%s\t%s\n' "$(date +%s)" Investigation >> .worklog/CL-xx.tsv   # when you start, and on every switch of work type
+printf '%s\t%s\n' "$(date +%s)" Wait >> .worklog/CL-xx.tsv            # before waiting (gh pr checks --watch, waiting for the owner)
+printf '%s\t%s\n' "$(date +%s)" Stop >> .worklog/CL-xx.tsv            # when you're done with the card for now
+```
+
+Each segment runs from one mark to the next; `Wait` and `Stop` segments don't count.
+
+**Log** when you stop working on the card in this run (hand-over in step 8, close-out in step 3, a blocked card in step 7, or extra fixes after a review). Add the `Stop` mark, then total the minutes per type:
+
+```bash
+awk -F'\t' 'NR>1 && p!="Wait" && p!="Stop" {s[p]+=$1-t} {t=$1; p=$2} END {for (k in s) printf "%s\t%d\n", k, (s[k]+30)/60}' .worklog/CL-xx.tsv
+```
+
+For each type with **1 minute or more**, call YouTrack `log_work` once:
+
+- `issueId`: the card; `workType`: the type; `durationMinutes`: the total; `date`: today;
+- `description`: `Claude (/work-on): <what was done in this type>`. Work items show the owner's account (the connector logs in as them), so the description says the AI did it.
+
+Then rename the file so it can't be logged twice: `mv .worklog/CL-xx.tsv .worklog/CL-xx.$(date +%Y%m%d-%H%M%S).logged`.
+
+**Coming back to a card** (fixes, close-out, more work) starts a new `.worklog/CL-xx.tsv`, and logs **new** work items when done; YouTrack adds them to _Spent time_. Never edit or delete earlier work items.
+
 ## 0. Parse the arguments
 
 - `CL-xx` (one or more): do those cards, in the order given unless the sprint notes' suggested order says otherwise.
@@ -34,7 +74,7 @@ YouTrack article **CL-A-25** "Project context".
 
 **First, close out the previous run.** Find cards in Stage **Review** that this workflow worked on (they have a PR comment from an earlier run):
 
-- PR merged (`gh pr list --state merged --search "CL-xx"`) and **no open `TODO.md` items** for the card → set Stage **Done**, tick its "Done when" boxes that the merged work covers, and tick it in the sprint notes.
+- PR merged (`gh pr list --state merged --search "CL-xx"`) and **no open `TODO.md` items** for the card → set Stage **Done**, tick its "Done when" boxes that the merged work covers, and tick it in the sprint notes. Track and log the close-out time like any other work on the card (see _Time tracking_; usually `Investigation` + `Documentation`).
 - PR merged but `TODO.md` still has items for it → leave it in Review and list it in the final report.
 - PR still open → leave it; it counts towards the open-PR limit.
 
@@ -50,7 +90,7 @@ YouTrack article **CL-A-25** "Project context".
 
 ## 4. Do the card
 
-1. Set the card's Stage to **Develop** and add the tag `claude` (marks cards the AI worked on).
+1. Set the card's Stage to **Develop**, add the tag `claude` (marks cards the AI worked on), and start its time marks (`Investigation`, see _Time tracking_). Add a mark whenever the kind of work changes.
 2. From an up-to-date `main`: `git switch -c <type>/CL-xx-<short-name>`, with a type from `CONTRIBUTING.md` and a lowercase kebab-case short-name.
 3. Read the files the change touches before editing them. For Next.js code, check the docs in `node_modules/next/dist/docs/` (see `AGENTS.md`).
 4. **Database cards** (anything in `supabase/`): read `docs/runbooks/migrations.md` first and follow its rules. Do only the **local** part of its workflow: `migration new`, write the SQL, `npx supabase db reset`, `npx supabase test db`. Never run `--remote` commands (`db push`, `db diff`, `migration list`): migrations reach the hosted projects only through the `migrate` workflow after the owner merges (CL-70). For a PR that adds a migration, put in the PR body and in `TODO.md`:
@@ -72,7 +112,7 @@ YouTrack article **CL-A-25** "Project context".
 
 ## 5. Wait for checks
 
-1. `gh pr checks <pr> --watch` (required: `gitleaks`, `lint-and-test`, `db-tests`; plus the Vercel preview).
+1. Add a `Wait` mark, then `gh pr checks <pr> --watch` (required: `gitleaks`, `lint-and-test`, `db-tests`; plus the Vercel preview). Add a new work-type mark when you pick the work up again.
 2. If a check fails: read the log (`gh run view <run-id> --log-failed`, or the Vercel link), fix, commit, push.
 3. **At most 2 fix attempts per card.** If it still fails, log it in `TODO.md` (_Why:_ "failed twice" + error summary) and move on. This keeps well under the Vercel Hobby limit of 100 deployments/day.
 
@@ -86,7 +126,7 @@ Do what the card's **Document** section asks, and nothing more in the Knowledge 
 
 ## 7. When something can't be finished
 
-Log it exactly as `AGENTS.md` → _TODO.md rules_ describes: an entry in `TODO.md`, the same note as a comment on the card, and the tag `needs-human`.
+Log it exactly as `AGENTS.md` → _TODO.md rules_ describes: an entry in `TODO.md`, the same note as a comment on the card, and the tag `needs-human`. Still log the time spent so far (see _Time tracking_).
 
 ## 8. Hand over
 
@@ -95,6 +135,7 @@ When the PR is open and its checks are green:
 1. Set the card's Stage to **Review**. Never set Done here; that only happens after the owner merges (step 3 on a later run).
 2. Comment on the card: PR link, what changed, what to look at when reviewing, and any `TODO.md` items for this card.
 3. Leave the merge to the owner (squash-merge on GitHub).
+4. Log the card's time in YouTrack (see _Time tracking_).
 
 Then go back to `main` (`git switch main`) and continue with the next card, until:
 
@@ -106,7 +147,7 @@ Then go back to `main` (`git switch main`) and continue with the next card, unti
 
 End with a short summary for the owner:
 
-- each card: PR link, Stage, checks status;
+- each card: PR link, Stage, checks status, time logged this run (per work type);
 - cards skipped and why;
 - new `TODO.md` items (what the owner must do by hand);
 - PRs waiting for review/merge.
