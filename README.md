@@ -184,6 +184,8 @@ supabase/
 docs/
   requirements.md    Release 1 requirements (v1.0, scope frozen)
   design.md          technical design: architecture, data model, RLS, sync, files
+  database.md        what the migrations have built so far: tables, RLS, tests
+  entitlements.md    plans × feature keys and limits
   adr/               architecture decision records
   runbooks/          how-tos (migrations)
 .github/workflows/   CI: ci (lint-and-test), db-tests, secret-scan (gitleaks), migrate
@@ -209,6 +211,8 @@ instrumentation*.ts  Sentry setup (with sentry.server/edge.config.ts)
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): branch, commit and PR naming.
 - [`docs/requirements.md`](docs/requirements.md): what Release 1 must do (v1.0, scope frozen; changes need a Decision log entry).
 - [`docs/design.md`](docs/design.md): technical design (architecture, tables, security rules, offline sync, files, totals). Start here before changing the database.
+- [`docs/database.md`](docs/database.md): the tables that exist today, one line each, plus how RLS and the database tests are set up.
+- [`docs/entitlements.md`](docs/entitlements.md): plans, feature keys and limits (what each plan includes).
 - [`docs/adr/`](docs/adr/README.md): architecture decision records (why the big technical choices were made).
 - [`docs/runbooks/`](docs/runbooks/): how-tos, e.g. [database migrations](docs/runbooks/migrations.md).
 - YouTrack Knowledge Base → _CostLine Build Docs_: project context, setup guides per service, decision log, sprint notes.
