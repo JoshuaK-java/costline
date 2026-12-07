@@ -35,7 +35,11 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b2', 'bob@example.test');
 insert into public.profiles (id, display_name) values
   ('00000000-0000-0000-0000-0000000000a1', 'Alice Sample'),
-  ('00000000-0000-0000-0000-0000000000b2', 'Bob Sample');
+  ('00000000-0000-0000-0000-0000000000b2', 'Bob Sample')
+on conflict (id) do update set display_name = excluded.display_name;
+-- Since CL-88, a new auth user also gets their own "My space" (first-sign-in trigger). These
+-- tests build their own spaces, so remove the automatic ones.
+delete from public.spaces where name = 'My space';
 insert into public.spaces (id, name, owner_id, created_at, updated_at) values
   ('00000000-0000-0000-0000-00000000aaaa', 'Sample space', '00000000-0000-0000-0000-0000000000a1',
    '2026-01-01', '2026-01-01');
