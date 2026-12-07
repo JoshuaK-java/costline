@@ -24,11 +24,22 @@ What is actually in the database today, table by table. The full target design (
 
 ## CostLine tables (money layer)
 
-| Table            | What it stores                                                                                                   | Added in |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | -------- |
-| `project_groups` | Groups of projects (SPC-5), e.g. "Spec homes". Owner-managed; names unique per space.                            | CL-126   |
-| `projects`       | The houses / jobs in a space: name, address, dates, status, type, one group (CL-15). `parent_id` unused (CL-16). | CL-126   |
-| `project_tags`   | Filter-only labels on projects (SPC-10); never used for access.                                                  | CL-126   |
+| Table              | What it stores                                                                                                                                  | Added in |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `project_groups`   | Groups of projects (SPC-5), e.g. "Spec homes". Owner-managed; names unique per space.                                                           | CL-126   |
+| `projects`         | The houses / jobs in a space: name, address, dates, status, type, one group (CL-15). `parent_id` unused (CL-16).                                | CL-126   |
+| `project_tags`     | Filter-only labels on projects (SPC-10); never used for access.                                                                                 | CL-126   |
+| `categories`       | Phases (`parent_id` null) and categories one level under a phase. Kind, stream, cost code, optional `default_work_type` (CL-12). Owner-managed. | CL-127   |
+| `category_aliases` | Old category names kept after a rename or merge (CAT-6, CAT-8), so search still finds them.                                                     | CL-127   |
+
+### Categories & phases (tree model)
+
+- One table holds both levels: a **phase** is a row with `parent_id` null; a **category** points at its phase. Only one level: the `one_level` trigger refuses a parent that has a parent, and moving a phase that has categories under another row.
+- Names are unique per space across phases and categories, ignoring case, among live rows (not archived or deleted) (CAT-7).
+- **Aliases:** on a rename or merge the old name goes into `category_aliases` (unique per space, ignoring case), so search and import still match it. Aliases are added and removed, never edited.
+- `spaces.catch_all_category_id` (CAT-4) has a composite FK to a category of the same space; deleting that category clears it.
+- A phase with categories can't be hard-deleted (FK); archive it instead.
+- Only the owner creates, renames, archives or deletes phases, categories and aliases (MEM-4c). Members read.
 
 ## Conventions in use
 
@@ -62,6 +73,7 @@ Every table has RLS **enabled and policies** (CL-82). Policies call small helper
 | `project_groups`                                                         | active members                                                      | owner only                                                            |
 | `projects`                                                               | active members (project access, `can_see_project`, comes in CL-108) | create / delete: owner; edit: `can_edit_space` (owner or editor)      |
 | `project_tags`                                                           | active members                                                      | add / remove: `can_edit_space`                                        |
+| `categories`, `category_aliases`                                         | active members                                                      | owner only                                                            |
 | `plans`, `features`, `plan_features`                                     | every signed-in user                                                | none (migrations only)                                                |
 | `templates`, `template_categories`                                       | system templates: everyone signed in; owner templates: members      | owner, for their space's templates                                    |
 | Storage bucket `attachments` (`<space_id>/<transaction_id>/<file>`)      | active members of the space in the first folder                     | `can_edit_space` of that space (owner / editor, writable)             |
@@ -70,7 +82,7 @@ Content tables from Sprint 03 follow the same pattern (design §3): `is_space_me
 
 **Grants.** Auto-grant is off on the hosted projects, so each migration grants table privileges to `authenticated` for exactly what its policies allow. `anon` gets nothing. `service_role` (secret key) bypasses RLS and is for server jobs only, never to serve a user's request.
 
-**Composite foreign keys.** A child row points at `(space_id, parent_id)` → `parent (space_id, id)`, so it can never reference another space's row, even if a policy has a bug. Examples: `member_access (space_id, user_id)` → `space_members`, `member_access (space_id, project_id)` → `projects`, `projects (space_id, group_id)` → `project_groups`; `template_categories (template_id, parent_id)` → `template_categories (template_id, id)`. Every CostLine table from Sprint 03 adds `unique (space_id, id)` and uses this pattern.
+**Composite foreign keys.** A child row points at `(space_id, parent_id)` → `parent (space_id, id)`, so it can never reference another space's row, even if a policy has a bug. Examples: `member_access (space_id, user_id)` → `space_members`, `member_access (space_id, project_id)` → `projects`, `projects (space_id, group_id)` → `project_groups`, `categories (space_id, parent_id)` → `categories`, `spaces (id, catch_all_category_id)` → `categories`; `template_categories (template_id, parent_id)` → `template_categories (template_id, id)`. Every CostLine table from Sprint 03 adds `unique (space_id, id)` and uses this pattern.
 
 **Checking it:** `npx supabase db advisors` (local) runs Supabase's security and performance checks; it should report nothing.
 
@@ -95,16 +107,19 @@ create trigger audit after insert or update or delete on public.<table>
   for each row execute function public.audit_row();
 ```
 
-| Table            | Audited        |
-| ---------------- | -------------- |
-| `space_members`  | ✅ CL-84       |
-| `transactions`   | ☐ when created |
-| `allocations`    | ☐ when created |
-| `attachments`    | ☐ when created |
-| `categories`     | ☐ when created |
-| `counterparties` | ☐ when created |
-| `saved_views`    | ☐ when created |
-| import runs      | ☐ when created |
+| Table              | Audited        |
+| ------------------ | -------------- |
+| `space_members`    | ✅ CL-84       |
+| `projects`         | ✅ CL-126      |
+| `project_groups`   | ✅ CL-126      |
+| `categories`       | ✅ CL-127      |
+| `category_aliases` | ✅ CL-127      |
+| `transactions`     | ☐ when created |
+| `allocations`      | ☐ when created |
+| `attachments`      | ☐ when created |
+| `counterparties`   | ☐ when created |
+| `saved_views`      | ☐ when created |
+| import runs        | ☐ when created |
 
 ## First sign-in (AUTH-3)
 
@@ -170,6 +185,7 @@ Note: Postgres only lets a user update or delete rows they can also **read**, so
 - `06_user_identity.test.sql` (CL-89): user columns are uuids, no key uses an email column, email only in invite / transfer addresses, an email change keeps the same space and profile.
 - `07_plans_features.test.sql` (CL-96): the plan × feature table in [`entitlements.md`](entitlements.md), no Release 2 keys in any plan, a new user's trial limits.
 - `08_projects.test.sql` (CL-126): project defaults, status check, no parts yet, unique names, composite group FK, audit entries, owner / editor / viewer rights, `member_access` FKs.
+- `09_categories.test.sql` (CL-127): defaults, case-insensitive unique names, one-level rule, `default_work_type` check, composite FKs, unique aliases, audit entries, owner-only writes, catch-all FK.
 - `10_rls_isolation.test.sql` (CL-83): see _Isolation test_ above.
 
 Tests that insert their own users delete the automatic "My space" first, because the first-sign-in trigger creates one for every new auth user.
