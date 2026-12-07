@@ -114,6 +114,29 @@ Signing in again doesn't insert into `auth.users`, so nothing new is created. If
 
 **Local test users** (`supabase/seed.sql`): `owner@example.test` (Olivia Owner, space "Sample Build"), `editor@example.test`, `viewer@example.test`, made up, with fixed ids `00000000-0000-4000-8000-00000000000{1,2,3}`. The trigger gives each their own "My space"; the editor and viewer are also members of Sample Build.
 
+## Isolation test (acceptance test 5)
+
+`supabase/tests/database/10_rls_isolation.test.sql` proves that **one user can never read or change another user's data** (CL-83). It runs locally with `npx supabase test db` and on every PR as the required `db-tests` check, so a policy mistake blocks the merge.
+
+**What it does:** Alice and Bob each own a space. Bob gets a row in every space-scoped table and a file in `attachments/<bob space>/…`. Signed in as Alice, the test checks that:
+
+- every table returns **0 of Bob's rows** (and Alice does see her own space, so "0 rows" isn't an accident);
+- every **insert, update and delete** into Bob's space is refused (permission / RLS error) or changes 0 rows. The helper `isolation_tests.blocked()` re-raises any other error, so a typo can't pass as "refused";
+- she can't list, download, upload or change Bob's files;
+- Bob's data is unchanged afterwards;
+- **coverage:** every public table or view with a `space_id` column is listed in the test. A new table that isn't added makes this check fail.
+
+**What a failure looks like:** `# Failed test 9: "Alice reads 0 rows of Bob's space: space_invites"` with the rows she could see. That means a policy is too open. Fix the policy, never the test. Tested by temporarily adding `create policy … using (true)` on `space_invites`; the test failed as expected.
+
+Note: Postgres only lets a user update or delete rows they can also **read**, so a write policy that's too open is usually hidden by a correct read policy. Write rules for a user's **own** space are covered by `03_rls_platform.test.sql`.
+
+**Adding a table (every new table, from Sprint 03):**
+
+1. Give Bob a row in it in the _Arrange_ part.
+2. Add its name to the read list (`unnest(array[...])`) **and** to the coverage list at the end.
+3. Add an insert, an update and a delete line to the write list.
+4. Increase `plan(n)` by the number of new checks.
+
 ## Tests
 
 `supabase/tests/database/` holds pgTAP tests, run with `npx supabase test db` locally and as `db-tests` in CI:
@@ -123,5 +146,6 @@ Signing in again doesn't insert into `auth.users`, so nothing new is created. If
 - `03_rls_platform.test.sql` (CL-82): every public table has RLS and a policy; `anon` sees nothing; another space's owner sees none of space A (spaces, members, subscription, audit log, profiles, files, templates) and can't upload there; viewer reads but can't write; editor uploads files but can't manage members, invites or billing; suspended member sees nothing; owner manages members but can't add a second owner or remove themself; composite FK refuses access rows for non-members; after the trial ends uploads stop but reads work.
 - `04_audit_log.test.sql` (CL-84): insert / update / delete each write one entry with the actor and old / new values; `updated_at`-only updates write nothing; users can't insert, update or delete entries or call `audit_row()`; another space's owner sees nothing; deleting a space still works.
 - `05_first_sign_in.test.sql` (CL-88): a new user gets exactly one profile, space, owner membership and 14-day trial; name / picture fallbacks; signing in again creates nothing; the new user can use their space.
+- `10_rls_isolation.test.sql` (CL-83): see _Isolation test_ above.
 
 Tests that insert their own users delete the automatic "My space" first, because the first-sign-in trigger creates one for every new auth user.
