@@ -114,6 +114,16 @@ Signing in again doesn't insert into `auth.users`, so nothing new is created. If
 
 **Local test users** (`supabase/seed.sql`): `owner@example.test` (Olivia Owner, space "Sample Build"), `editor@example.test`, `viewer@example.test`, made up, with fixed ids `00000000-0000-4000-8000-00000000000{1,2,3}`. The trigger gives each their own "My space"; the editor and viewer are also members of Sample Build.
 
+## Identifying users (AUTH-4)
+
+**A user is their account id, `auth.users.id` (a uuid), never their email** (CL-89). Emails change, and Apple's relay addresses look random, so data must stay attached to the id.
+
+- Every column that points at a person is a `uuid` referencing `profiles(id)` / `auth.users(id)`: `owner_id`, `user_id`, `actor_id`, `from_user`, `to_user`, `created_by`, `updated_by`, `accepted_by`.
+- The only email columns are **contact addresses**: `space_invites.email` and `ownership_transfers.to_email`, where the link was sent. Accepting uses the **token** (MEM-2), never a match on email.
+- App code gets the current user from `supabase.auth.getUser()` / `getClaims()` and uses `user.id` (`claims.sub`). Look users up by email only when **sending** an invite.
+- RLS policies use `auth.uid()`, so an email change at Google keeps the same space and data.
+- PR template rule: "No logic keyed on email". `06_user_identity.test.sql` checks the schema rules and that an email change keeps the same account.
+
 ## Isolation test (acceptance test 5)
 
 `supabase/tests/database/10_rls_isolation.test.sql` proves that **one user can never read or change another user's data** (CL-83). It runs locally with `npx supabase test db` and on every PR as the required `db-tests` check, so a policy mistake blocks the merge.
@@ -146,6 +156,7 @@ Note: Postgres only lets a user update or delete rows they can also **read**, so
 - `03_rls_platform.test.sql` (CL-82): every public table has RLS and a policy; `anon` sees nothing; another space's owner sees none of space A (spaces, members, subscription, audit log, profiles, files, templates) and can't upload there; viewer reads but can't write; editor uploads files but can't manage members, invites or billing; suspended member sees nothing; owner manages members but can't add a second owner or remove themself; composite FK refuses access rows for non-members; after the trial ends uploads stop but reads work.
 - `04_audit_log.test.sql` (CL-84): insert / update / delete each write one entry with the actor and old / new values; `updated_at`-only updates write nothing; users can't insert, update or delete entries or call `audit_row()`; another space's owner sees nothing; deleting a space still works.
 - `05_first_sign_in.test.sql` (CL-88): a new user gets exactly one profile, space, owner membership and 14-day trial; name / picture fallbacks; signing in again creates nothing; the new user can use their space.
+- `06_user_identity.test.sql` (CL-89): user columns are uuids, no key uses an email column, email only in invite / transfer addresses, an email change keeps the same space and profile.
 - `10_rls_isolation.test.sql` (CL-83): see _Isolation test_ above.
 
 Tests that insert their own users delete the automatic "My space" first, because the first-sign-in trigger creates one for every new auth user.
