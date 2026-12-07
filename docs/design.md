@@ -4,7 +4,7 @@ Status: **Draft for Release 1** · 2026-12-05 · Card: CL-21
 
 How CostLine fits together: the parts of the system, the tables, the security rules, offline sync, files and totals. Sprint 02 onward builds the database from this page, so a change to the data model starts here (and in the card that builds it).
 
-Sources: requirements (_CostLine-Requirements.md_, §5–§8 and §10, with every decision up to 2026-12-05), the Decision log (YouTrack CL-A-4) and the decision notes on this card. Related ADRs: [0002 stack](adr/0002-stack-nextjs-supabase-vercel.md), [0004 Supabase keys](adr/0004-supabase-new-api-keys.md), [0006 offline sync with Dexie](adr/0006-offline-sync-dexie.md).
+Sources: [requirements](requirements.md) (§5–§8 and §10, with every decision up to 2026-12-05), the Decision log (YouTrack CL-A-4) and the decision notes on this card. Related ADRs: [0002 stack](adr/0002-stack-nextjs-supabase-vercel.md), [0004 Supabase keys](adr/0004-supabase-new-api-keys.md), [0006 offline sync with Dexie](adr/0006-offline-sync-dexie.md).
 
 Contents:
 
