@@ -68,6 +68,146 @@ export type Database = {
           },
         ];
       };
+      categories: {
+        Row: {
+          archived_at: string | null;
+          color: string | null;
+          cost_code: string | null;
+          created_at: string;
+          created_by: string | null;
+          default_work_type: string | null;
+          deleted_at: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          parent_id: string | null;
+          sort_order: number;
+          source_template_id: string | null;
+          space_id: string;
+          stream: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          color?: string | null;
+          cost_code?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          default_work_type?: string | null;
+          deleted_at?: string | null;
+          id?: string;
+          kind?: string;
+          name: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          source_template_id?: string | null;
+          space_id: string;
+          stream?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          color?: string | null;
+          cost_code?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          default_work_type?: string | null;
+          deleted_at?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          source_template_id?: string | null;
+          space_id?: string;
+          stream?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "categories_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "categories_source_template_id_fkey";
+            columns: ["source_template_id"];
+            isOneToOne: false;
+            referencedRelation: "templates";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "categories_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "categories_space_id_parent_id_fkey";
+            columns: ["space_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["space_id", "id"];
+          },
+          {
+            foreignKeyName: "categories_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      category_aliases: {
+        Row: {
+          alias: string;
+          category_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          space_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alias: string;
+          category_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          space_id: string;
+        };
+        Update: {
+          alias?: string;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          space_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "category_aliases_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "category_aliases_space_id_category_id_fkey";
+            columns: ["space_id", "category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["space_id", "id"];
+          },
+        ];
+      };
       features: {
         Row: {
           created_at: string;
@@ -718,6 +858,13 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "spaces_catch_all_category_fk";
+            columns: ["id", "catch_all_category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["space_id", "id"];
+          },
           {
             foreignKeyName: "spaces_created_by_fkey";
             columns: ["created_by"];

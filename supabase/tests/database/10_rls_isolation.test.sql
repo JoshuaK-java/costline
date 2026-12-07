@@ -7,7 +7,7 @@
 -- when a table exists that this file doesn't list.
 -- Made-up users only; everything is rolled back.
 begin;
-select plan(62);
+select plan(70);
 
 -- ---------------------------------------------------------------------------
 -- Test helper (rolled back with the transaction): runs a write as the current user and returns
@@ -76,6 +76,10 @@ insert into public.projects (id, space_id, name, group_id) values
    '00000000-0000-0000-0000-00000000b6e0');
 insert into public.project_tags (space_id, project_id, tag) values
   ('00000000-0000-0000-0000-0000000b5ace', '00000000-0000-0000-0000-00000000b0e0', 'bob-tag');
+insert into public.categories (id, space_id, name) values
+  ('00000000-0000-0000-0000-00000000bca7', '00000000-0000-0000-0000-0000000b5ace', 'Bob phase');
+insert into public.category_aliases (space_id, category_id, alias) values
+  ('00000000-0000-0000-0000-0000000b5ace', '00000000-0000-0000-0000-00000000bca7', 'Bob old name');
 -- audit_log: Bob's membership insert above already wrote one.
 insert into storage.objects (bucket_id, name) values
   ('attachments', '00000000-0000-0000-0000-0000000b5ace/00000000-0000-0000-0000-000000000001/bob-receipt.jpg');
@@ -105,7 +109,7 @@ select is_empty(
   format('Alice reads 0 rows of Bob''s space: %s', t)
 )
 from unnest(array[
-  'audit_log', 'member_access', 'ownership_transfers', 'project_groups', 'project_tags', 'projects',
+  'audit_log', 'categories', 'category_aliases', 'member_access', 'ownership_transfers', 'project_groups', 'project_tags', 'projects',
   'space_entitlements', 'space_invites', 'space_members', 'subscriptions', 'templates', 'usage_counters'
 ]) as t
 order by t;
@@ -183,6 +187,15 @@ from (values
      values ('00000000-0000-0000-0000-0000000b5ace', '00000000-0000-0000-0000-00000000b0e0', 'alice-tag') $$, 'tag Bob''s project'),
   ($$ update public.project_tags set tag = 'hacked' where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'change Bob''s tags'),
   ($$ delete from public.project_tags where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'remove Bob''s tags'),
+  -- categories / category_aliases (CL-127)
+  ($$ insert into public.categories (space_id, name)
+     values ('00000000-0000-0000-0000-0000000b5ace', 'Alice phase') $$, 'add a phase to Bob''s space'),
+  ($$ update public.categories set name = 'Hacked' where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'rename Bob''s categories'),
+  ($$ delete from public.categories where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'delete Bob''s categories'),
+  ($$ insert into public.category_aliases (space_id, category_id, alias)
+     values ('00000000-0000-0000-0000-0000000b5ace', '00000000-0000-0000-0000-00000000bca7', 'alice') $$, 'add an alias in Bob''s space'),
+  ($$ update public.category_aliases set alias = 'hacked' where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'change Bob''s aliases'),
+  ($$ delete from public.category_aliases where space_id = '00000000-0000-0000-0000-0000000b5ace' $$, 'remove Bob''s aliases'),
   -- storage
   ($$ insert into storage.objects (bucket_id, name)
      values ('attachments', '00000000-0000-0000-0000-0000000b5ace/00000000-0000-0000-0000-000000000002/alice.jpg') $$, 'upload into Bob''s folder'),
@@ -211,7 +224,7 @@ select is_empty(
      from information_schema.columns c
      where c.table_schema = 'public' and c.column_name = 'space_id'
        and c.table_name not in (
-         'audit_log', 'member_access', 'ownership_transfers', 'project_groups', 'project_tags', 'projects',
+         'audit_log', 'categories', 'category_aliases', 'member_access', 'ownership_transfers', 'project_groups', 'project_tags', 'projects',
          'space_entitlements', 'space_invites', 'space_members', 'subscriptions', 'templates', 'usage_counters'
        ) $$,
   'every public table with a space_id is covered by this isolation test (add new tables above)'
