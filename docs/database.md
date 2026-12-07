@@ -157,6 +157,7 @@ Note: Postgres only lets a user update or delete rows they can also **read**, so
 - `04_audit_log.test.sql` (CL-84): insert / update / delete each write one entry with the actor and old / new values; `updated_at`-only updates write nothing; users can't insert, update or delete entries or call `audit_row()`; another space's owner sees nothing; deleting a space still works.
 - `05_first_sign_in.test.sql` (CL-88): a new user gets exactly one profile, space, owner membership and 14-day trial; name / picture fallbacks; signing in again creates nothing; the new user can use their space.
 - `06_user_identity.test.sql` (CL-89): user columns are uuids, no key uses an email column, email only in invite / transfer addresses, an email change keeps the same space and profile.
+- `07_plans_features.test.sql` (CL-96): the plan × feature table in [`entitlements.md`](entitlements.md), no Release 2 keys in any plan, a new user's trial limits.
 - `10_rls_isolation.test.sql` (CL-83): see _Isolation test_ above.
 
 Tests that insert their own users delete the automatic "My space" first, because the first-sign-in trigger creates one for every new auth user.
