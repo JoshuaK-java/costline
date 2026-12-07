@@ -31,11 +31,39 @@ What is actually in the database today, table by table. The full target design (
 
 ## Row-Level Security
 
-RLS is **enabled on every table** in the migration that creates it. Until a table gets its policies (CL-82), it has **no policies and no grants** for the API roles (`anon`, `authenticated`), so nobody can read or write it through the API. Only `service_role` (server-side, secret key) has table access.
+Every table has RLS **enabled and policies** (CL-82). Policies call small helper functions instead of repeating the membership check (why: [ADR 0007](adr/0007-rls-helper-functions.md)). The helpers are `security definer`, `stable`, with an empty `search_path`, and only answer questions about the **current** user:
 
-Already readable (CL-81): signed-in users can **read** `plans`, `features`, `plan_features` and **system** templates with their categories. Nobody can write them through the API.
+| Helper                        | True when                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `is_space_member(space_id)`   | the user is an **active** member of the space (suspended members count as not a member)   |
+| `space_role(space_id)`        | returns `owner` / `editor` / `viewer` for an active member, else null                     |
+| `space_is_writable(space_id)` | the space has a current subscription whose trial or period hasn't ended                   |
+| `can_edit_space(space_id)`    | owner or editor **and** the space is writable. Viewers never; nobody after the trial ends |
+| `shares_space_with(user_id)`  | both users are active members of a common space                                           |
+| `storage_space_id(path)`      | first folder of a storage path as a uuid (null if it isn't one, so the path is refused)   |
+
+**Policy pattern**
+
+| Tables                                                                   | Read                                                           | Write                                                                 |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `profiles`                                                               | own row + people who share a space                             | own row (update only; created by the first-sign-in trigger)           |
+| `spaces`                                                                 | active members                                                 | owner updates (can't change `owner_id`); created by trigger           |
+| `space_members`, `space_invites`, `member_access`, `ownership_transfers` | owner: all rows of the space; others: their own rows           | owner only. Can't add a second owner or remove / change the owner row |
+| `subscriptions`, `usage_counters`, `space_entitlements` (view)           | active members                                                 | none through the API                                                  |
+| `audit_log`                                                              | owner                                                          | none (triggers only, CL-84)                                           |
+| `plans`, `features`, `plan_features`                                     | every signed-in user                                           | none (migrations only)                                                |
+| `templates`, `template_categories`                                       | system templates: everyone signed in; owner templates: members | owner, for their space's templates                                    |
+| Storage bucket `attachments` (`<space_id>/<transaction_id>/<file>`)      | active members of the space in the first folder                | `can_edit_space` of that space (owner / editor, writable)             |
+
+Content tables from Sprint 03 follow the same pattern (design §3): `is_space_member` to read, `can_edit_space` (or `space_role(...) = 'owner'`) to write, and `can_see_project` once project access exists (CL-108).
+
+**Grants.** Auto-grant is off on the hosted projects, so each migration grants table privileges to `authenticated` for exactly what its policies allow. `anon` gets nothing. `service_role` (secret key) bypasses RLS and is for server jobs only, never to serve a user's request.
+
+**Composite foreign keys.** A child row points at `(space_id, parent_id)` → `parent (space_id, id)`, so it can never reference another space's row, even if a policy has a bug. Platform examples: `member_access (space_id, user_id)` → `space_members`; `template_categories (template_id, parent_id)` → `template_categories (template_id, id)`. Every CostLine table from Sprint 03 adds `unique (space_id, id)` and uses this pattern.
 
 `audit_log` is insert-only: a trigger refuses every `update`, even from roles that bypass RLS. Rows are only removed when their whole space is deleted.
+
+**Checking it:** `npx supabase db advisors` (local) runs Supabase's security and performance checks; it should report nothing.
 
 ## Tests
 
@@ -43,3 +71,4 @@ Already readable (CL-81): signed-in users can **read** `plans`, `features`, `pla
 
 - `01_platform_identity.test.sql` (CL-80): tables exist with RLS on, role / status / scope checks, one owner per space, one pending transfer per space, `updated_at` trigger, profile deleted with its auth user, no raw token columns.
 - `02_platform_billing_audit_templates.test.sql` (CL-81): tables exist with RLS on, `features.kind` check, entitlements view, one current subscription per space, signed-in users can read plans / features / system templates but can't write them, `audit_log` can't be updated or deleted.
+- `03_rls_platform.test.sql` (CL-82): every public table has RLS and a policy; `anon` sees nothing; another space's owner sees none of space A (spaces, members, subscription, audit log, profiles, files, templates) and can't upload there; viewer reads but can't write; editor uploads files but can't manage members, invites or billing; suspended member sees nothing; owner manages members but can't add a second owner or remove themself; composite FK refuses access rows for non-members; after the trial ends uploads stop but reads work.

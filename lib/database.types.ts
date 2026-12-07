@@ -776,7 +776,12 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      can_edit_space: { Args: { p_space: string }; Returns: boolean };
+      is_space_member: { Args: { p_space: string }; Returns: boolean };
+      shares_space_with: { Args: { p_user: string }; Returns: boolean };
+      space_is_writable: { Args: { p_space: string }; Returns: boolean };
+      space_role: { Args: { p_space: string }; Returns: string };
+      storage_space_id: { Args: { p_name: string }; Returns: string };
     };
     Enums: {
       [_ in never]: never;
