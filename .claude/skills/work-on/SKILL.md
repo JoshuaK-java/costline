@@ -39,8 +39,10 @@ Each segment runs from one mark to the next; `Wait` and `Stop` segments don't co
 **Log** when you stop working on the card in this run (hand-over in step 8, close-out in step 3, a blocked card in step 7, or extra fixes after a review). Add the `Stop` mark, then total the minutes per type:
 
 ```bash
-awk -F'\t' 'NR>1 && p!="Wait" && p!="Stop" {s[p]+=$1-t} {t=$1; p=$2} END {for (k in s) printf "%s\t%d\n", k, (s[k]+30)/60}' .worklog/CL-xx.tsv
+awk -F'\t' 'NR>1 && p!="Wait" && p!="Stop" {s[p]+=$(1)-t} {t=$(1); p=$(2)} END {for (k in s) printf "%s\t%d\n", k, (s[k]+30)/60}' .worklog/CL-xx.tsv
 ```
+
+(Fields are written `$(1)`, `$(2)` on purpose: when this skill loads, `$` followed by a digit is replaced by the skill's arguments, so `$1` would break the command.)
 
 For each type with **1 minute or more**, call YouTrack `log_work` once:
 
