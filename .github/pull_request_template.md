@@ -15,6 +15,7 @@ Closes https://costline.youtrack.cloud/issue/CL-
 - [ ] New/changed table? RLS policy added + RLS test updated
 - [ ] New table with `space_id`? Added to `supabase/tests/database/10_rls_isolation.test.sql` (read, write and coverage lists)
 - [ ] No secrets in code (only in .env.local / Vercel / vault)
+- [ ] No logic keyed on email: users are identified by `auth.users.id` (`user.id`); email is only for display and for sending invites
 - [ ] UI change? Screenshots (desktop + phone) below
 - [ ] Docs updated (README / KB / ADR) if needed
 
