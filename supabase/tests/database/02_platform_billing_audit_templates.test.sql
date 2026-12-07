@@ -104,9 +104,11 @@ select throws_ok(
   $$ delete from public.plan_features $$,
   '42501', null, 'signed-in user cannot delete plan_features'
 );
-select throws_ok(
-  $$ update public.templates set name = 'x' where space_id is null $$,
-  '42501', null, 'signed-in user cannot update system templates'
+-- Since CL-82 signed-in users may update their own space's templates, so RLS filters system
+-- templates out of the update (0 rows) instead of refusing the whole statement.
+select is_empty(
+  $$ update public.templates set name = 'x' where space_id is null returning id $$,
+  'signed-in user cannot update system templates'
 );
 select throws_ok(
   $$ update public.audit_log set action = 'delete' $$,
